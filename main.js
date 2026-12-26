@@ -6,11 +6,10 @@ const GOOGLE_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SH
     SHEET_NAME
 )}&range=${SHEET_RANGE}`;
 
-// Image sources configuration (old)
-// const STEAMGRIDDB_API_URL = 'https://www.steamgriddb.com/api/v2';
 // --- GLOBAL STATE ---
 let allGames = [];
 let gameDatabase = new Map(); // Cache for game data
+
 // --- DOM ELEMENTS ---
 const loader = document.getElementById("loader");
 const gameList = document.getElementById("game-list");
@@ -44,7 +43,18 @@ const feedbackForm = document.getElementById("feedback-form");
 const openFeedbackModalBtn = document.getElementById("open-feedback-modal");
 const closeFeedbackModalBtn = document.getElementById("close-feedback-modal");
 const toast = document.getElementById("toast");
+
 // --- HELPER FUNCTIONS ---
+
+function escapeAttr(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
 
 // Analyze performance improvement status based on text content
 function analyzePerformanceStatus(text) {
@@ -52,10 +62,6 @@ function analyzePerformanceStatus(text) {
         return "none";
     const lowerText = text.toLowerCase().trim();
 
-    // debug logs
-    // console.log("Analyzing performance text:", text, "->", lowerText);
-
-    // Define keyword groups - more specific patterns first
     const noneTerms = [
         "unchanged / not noticeable",
         "unchanged/not noticeable",
@@ -67,7 +73,6 @@ function analyzePerformanceStatus(text) {
         "no improvement",
         "unnoticeable",
         "stable",
-        "unchanged / not noticeable",
     ];
     const worseTerms = [
         "worse",
@@ -97,28 +102,21 @@ function analyzePerformanceStatus(text) {
         "uncapped",
     ];
 
-    // Check for exact matches first (most specific)
-    if (
-        noneTerms.some((term) => lowerText === term || lowerText.includes(term))
-    ) {
-        // console.log('  -> Matched "none" terms');
+    if (noneTerms.some((term) => lowerText === term || lowerText.includes(term))) {
         return "none";
     }
     if (worseTerms.some((term) => lowerText.includes(term))) {
-        // console.log('  -> Matched "worse" terms');
         return "worse";
     }
     if (improvementTerms.some((term) => lowerText.includes(term))) {
-        // console.log('  -> Matched "improved" terms');
         return "improved";
     }
 
-    // console.log('  -> Defaulting to "none"');
     return "none";
 }
 
 // Get performance indicator HTML
-function getPerformanceIndicator(status, type) {
+function getPerformanceIndicator(status, type, rawText = "") {
     const iconMap = {
         fps: "zap",
         resolution: "monitor",
@@ -132,23 +130,35 @@ function getPerformanceIndicator(status, type) {
 
     const icon = iconMap[type] || "zap";
     const label = labelMap[type] || type.toUpperCase();
+    const statusLabel =
+        status === "improved"
+            ? "Improved"
+            : status === "worse"
+            ? "Worse"
+            : "Stable/Minor/None";
+    const tooltip = rawText
+        ? `${label} (${statusLabel}): ${rawText}`
+        : `${label}: ${statusLabel}`;
 
     switch (status) {
         case "improved":
-            return `<span class="flex items-center gap-1 px-2 py-1 bg-green-600/20 border border-green-500/30 rounded text-xs text-green-400" 
-title="${type.toUpperCase()} Improved">
+            return `<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300" title="${escapeAttr(
+                tooltip
+            )}">
                 <i data-lucide="${icon}" class="w-3 h-3"></i>
                 <span>${label}</span>
             </span>`;
         case "none":
-            return `<span class="flex items-center gap-1 px-2 py-1 bg-yellow-600/20 border border-yellow-500/30 rounded text-xs 
-text-yellow-400" title="${type.toUpperCase()} Stable/Minor/None">
+            return `<span class="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300" title="${escapeAttr(
+                tooltip
+            )}">
                 <i data-lucide="${icon}" class="w-3 h-3"></i>
                 <span>${label}</span>
             </span>`;
         case "worse":
-            return `<span class="flex items-center gap-1 px-2 py-1 bg-red-600/20 border border-red-500/30 rounded text-xs text-red-400" title="$
-{type.toUpperCase()} Worse">
+            return `<span class="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300" title="${escapeAttr(
+                tooltip
+            )}">
                 <i data-lucide="${icon}" class="w-3 h-3"></i>
                 <span>${label}</span>
             </span>`;
@@ -160,14 +170,13 @@ text-yellow-400" title="${type.toUpperCase()} Stable/Minor/None">
 // Generate placeholder image for games
 function generateGamePlaceholder(gameTitle) {
     const encodedTitle = encodeURIComponent(gameTitle);
-    return `https://placehold.co/300x400/2D3748/FFFFFF/png?text=${encodedTitle}`;
+    return `https://placehold.co/640x400/18181b/a1a1aa/png?text=${encodedTitle}`;
 }
 
 // Fetch Nintendo game details from IGDB, RAWG, and CheapShark APIs
 async function fetchNintendoGameDetails(gameTitle) {
     if (gameDatabase.has(gameTitle)) return gameDatabase.get(gameTitle);
 
-    // Primary: IGDB via Netlify function, then RAWG, then CheapShark as fallbacks
     const sources = [
         () => fetchFromIGDBAPI(gameTitle),
         () => fetchFromRawgAPI(gameTitle),
@@ -186,7 +195,6 @@ async function fetchNintendoGameDetails(gameTitle) {
         }
     }
 
-    // Final fallback placeholder
     const fallback = {
         title: gameTitle,
         imageUrl: generateGamePlaceholder(gameTitle),
@@ -196,29 +204,30 @@ async function fetchNintendoGameDetails(gameTitle) {
     gameDatabase.set(gameTitle, fallback);
     return fallback;
 }
+
 // Fetch game details from IGDB API using Netlify function
 async function fetchFromIGDBAPI(gameTitle) {
     try {
-        // Determine environment
         const host = window.location.hostname;
         const isLocal = host === "localhost" || host === "127.0.0.1";
         const isNetlifyDev = host.includes("localhost:8888");
         const isNetlifyProd = host.includes("netlify.app");
         const isGHPages = host.includes("github.io");
-        // On GitHub Pages, route through the public Netlify functions endpoint
+
         if (!(isLocal || isNetlifyDev || isNetlifyProd || isGHPages)) {
             console.log("Non-supported host for IGDB:", host);
             return null;
         }
-        // Select base URL for functions
+
         let baseUrl;
         if (isLocal || isNetlifyDev) {
-            baseUrl = "http://localhost:8888"; // Netlify Dev
+            baseUrl = "http://localhost:8888";
         } else if (isNetlifyProd) {
-            baseUrl = window.location.origin; // Live Netlify site
+            baseUrl = window.location.origin;
         } else if (isGHPages) {
-            baseUrl = "https://switch-2-game-update-tracker.netlify.app"; // Public Netlify site for GH Pages fallback
+            baseUrl = "https://switch-2-game-update-tracker.netlify.app";
         }
+
         const response = await fetch(`${baseUrl}/.netlify/functions/igdb`, {
             method: "POST",
             headers: {
@@ -226,17 +235,10 @@ async function fetchFromIGDBAPI(gameTitle) {
             },
             body: JSON.stringify({ gameTitle }),
         });
+
         if (response.ok) {
             const data = await response.json();
-
             if (!data.error) {
-                console.log(
-                    "IGDB found game via Netlify function:",
-                    data.title,
-                    "Image:",
-                    data.imageUrl
-                );
-
                 return {
                     title: data.title,
                     imageUrl: data.imageUrl,
@@ -252,14 +254,15 @@ async function fetchFromIGDBAPI(gameTitle) {
         return null;
     }
 }
+
 // Fetch game details from RAWG API (free, good for indie games)
 async function fetchFromRawgAPI(gameTitle) {
     try {
-        const response =
-            await fetch(`https://api.rawg.io/api/games?search=${encodeURIComponent(
+        const response = await fetch(
+            `https://api.rawg.io/api/games?search=${encodeURIComponent(
                 gameTitle
-            )}&page_size=1&platforms=7&key=$
-{window.RAWG_API_KEY}`); // platform 7 = Nintendo Switch
+            )}&page_size=1&platforms=7&key=${window.RAWG_API_KEY}`
+        );
         if (!response.ok) return null;
         const data = await response.json();
         if (!data.results || data.results.length === 0) return null;
@@ -274,6 +277,7 @@ async function fetchFromRawgAPI(gameTitle) {
         return null;
     }
 }
+
 // Fetch game details from CheapShark API (free)
 async function fetchFromCheapSharkAPI(gameTitle) {
     try {
@@ -296,6 +300,7 @@ async function fetchFromCheapSharkAPI(gameTitle) {
         return null;
     }
 }
+
 // Lazy load images using Intersection Observer
 function setupLazyLoading() {
     const timers = new WeakMap();
@@ -325,7 +330,6 @@ function setupLazyLoading() {
                     }, 200);
                     timers.set(img, timerId);
                 } else {
-                    // Cancel delay if scrolled out of view too soon
                     const timerId = timers.get(img);
                     if (timerId) {
                         clearTimeout(timerId);
@@ -340,79 +344,33 @@ function setupLazyLoading() {
         imageObserver.observe(img);
     });
 }
-// Parses a CSV string into an array of objects. Handles quoted fields.
-function parseCSV(csvText) {
-    const lines = csvText.split(/\r?\n/);
-    if (lines.length < 2) return [];
 
-    // Robustly extract headers, removing quotes
-    const headers =
-        lines[0]
-            .match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g)
-            ?.map((h) => h.replace(/"/g, "").trim()) || [];
-    const data = [];
-    for (let i = 1; i < lines.length; i++) {
-        if (!lines[i] || lines[i].trim() === "") continue;
-
-        // This regex handles quoted fields containing commas
-        const values = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
-        if (!values || values.length !== headers.length) continue;
-        const obj = {};
-        for (let j = 0; j < headers.length; j++) {
-            // Remove quotes from values and trim whitespace
-            obj[headers[j]] = values[j] ? values[j].replace(/"/g, "").trim() : "";
-        }
-        data.push(obj);
-    }
-    return data;
-}
 // Fetches data from the Google Sheet and processes it
 async function fetchAndProcessGames() {
-    loader.style.display = "block";
+    loader.classList.remove("hidden");
     loader.querySelector("p").textContent = "Loading games from Google Sheet...";
     try {
-        // Use CSV export for cleaner data parsing
         const CSV_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/export?format=csv&gid=0&range=A4:M`;
         const response = await fetch(CSV_URL);
         if (!response.ok)
             throw new Error(`Network response was not ok: ${response.statusText}`);
         const csvText = await response.text();
 
-        // Parse CSV data
         const lines = csvText.split(/\r?\n/).filter((line) => line.trim());
         if (lines.length < 2) throw new Error("Not enough data in spreadsheet");
 
-        // Get headers from first line
-        const headers = lines[0].split(",").map((h) => h.replace(/"/g, "").trim());
-        console.log("CSV Headers:", headers);
-
-        // Find column indexes
-        const gameIdx = 0; // Game is first column
-        const publisherIdx = 1; // Publisher is second column
-        const versionIdx = 2; // Version is third column
-        const patchIdx = 3; // Patch Type is fourth column
-        const fpsIdx = 4; // Framerate (Docked) is fifth column
-        const resolutionIdx = 5; // Resolution (Docked) is sixth column
-        const loadingIdx = 6; // Loading times (Docked) is seventh column
-
-        console.log("Column mapping:", {
-            gameIdx,
-            publisherIdx,
-            versionIdx,
-            patchIdx,
-            fpsIdx,
-            resolutionIdx,
-            loadingIdx,
-        });
+        const gameIdx = 0; // Game
+        const patchIdx = 3; // Patch Type
+        const fpsIdx = 4; // Framerate (Docked)
+        const resolutionIdx = 5; // Resolution (Docked)
+        const loadingIdx = 6; // Loading times (Docked)
 
         const processedGames = [];
 
-        // Process each data row (skip header)
         for (let i = 1; i < lines.length; i++) {
             const line = lines[i];
             if (!line.trim()) continue;
 
-            // Parse CSV line (handle quoted fields)
             const values = [];
             let current = "";
             let inQuotes = false;
@@ -428,12 +386,12 @@ async function fetchAndProcessGames() {
                     current += char;
                 }
             }
-            values.push(current.trim()); // Don't forget the last value
+            values.push(current.trim());
 
-            if (values.length < 7) continue; // Need at least 7 columns
+            if (values.length < 7) continue;
 
             const title = values[gameIdx]?.replace(/"/g, "").trim();
-            if (!title || title === "N/A" || title === "Game") continue; // Skip header and invalid rows
+            if (!title || title === "N/A" || title === "Game") continue;
 
             const patchType = values[patchIdx]?.replace(/"/g, "").trim() || "";
             const fpsData = values[fpsIdx]?.replace(/"/g, "").trim() || "";
@@ -441,32 +399,14 @@ async function fetchAndProcessGames() {
                 values[resolutionIdx]?.replace(/"/g, "").trim() || "";
             const loadingData = values[loadingIdx]?.replace(/"/g, "").trim() || "";
 
-            // Extract Notes column (column K) and find a URL for Source link
             const notesData = values[10]?.replace(/"/g, "").trim() || "";
             const sourceMatch = notesData.match(/https?:\/\/[^(\s,;"')]+/);
             const switch2Source = sourceMatch ? sourceMatch[0] : "";
 
-            // Calculate row number for Google Sheets link (accounting for header rows and 1-based indexing)
-            const actualRowNumber = i + 4; // Add 4 because we start from A4 in the range, plus 1-based indexing
-            const patchCellReference = `D${actualRowNumber}`; // Column D for Patch Type
+            const actualRowNumber = i + 4;
+            const patchCellReference = `D${actualRowNumber}`;
             const patchCellUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit?gid=0&range=${patchCellReference}`;
 
-            // Debug specific game
-            if (
-                title.toLowerCase().includes("cadence") ||
-                title.toLowerCase().includes("advance wars")
-            ) {
-                console.log(`DEBUG ${title}:`, {
-                    fpsData: fpsData || "EMPTY",
-                    resolutionData: resolutionData || "EMPTY",
-                    loadingData: loadingData || "EMPTY",
-                    patchCellUrl,
-                    rowNumber: actualRowNumber,
-                    allValues: values,
-                });
-            }
-
-            // Analyze performance improvements
             const fpsStatus = analyzePerformanceStatus(fpsData);
             const resolutionStatus = analyzePerformanceStatus(resolutionData);
             const loadingStatus = analyzePerformanceStatus(loadingData);
@@ -474,21 +414,19 @@ async function fetchAndProcessGames() {
             const status = patchType.toLowerCase().includes("switch 2 edition")
                 ? "SWITCH2_EDITION"
                 : patchType.toLowerCase().includes("free update")
-                    ? "YES"
-                    : patchType.toLowerCase().includes("no update")
-                        ? "NO"
-                        : "UNKNOWN";
+                ? "YES"
+                : patchType.toLowerCase().includes("no update")
+                ? "NO"
+                : "UNKNOWN";
 
             processedGames.push({
                 title,
                 switch2_status: status,
                 switch2_source: switch2Source,
-                imageUrl: `https://placehold.co/600x400/1f2937/ffffff?text=${encodeURIComponent(
-                    title
-                )}`,
+                imageUrl: generateGamePlaceholder(title),
                 nsuid: null,
                 patchType,
-                patchCellUrl, // Now includes the direct link to the Google Sheets cell
+                patchCellUrl,
                 fpsData,
                 fpsStatus,
                 resolutionData,
@@ -499,204 +437,240 @@ async function fetchAndProcessGames() {
             });
 
             if (i % 50 === 0) {
-                loader.querySelector("p").textContent = `Processing games... (${i}/${lines.length - 1
-                    })`;
+                loader.querySelector("p").textContent = `Processing games... (${i}/${
+                    lines.length - 1
+                })`;
                 await new Promise((r) => setTimeout(r, 1));
             }
         }
 
-        // Exclude specific titles if needed
         const excludedTitles = [
             "Anyone tested GameCube Switch Online update if it is improved? (input lag and others)",
             "EGGCONSOLE",
             "???",
-            // Add more titles here if needed
         ];
         const filteredGames = processedGames.filter(
             (game) =>
                 !excludedTitles.some((excluded) => game.title.includes(excluded))
         );
         allGames = filteredGames.sort((a, b) => a.title.localeCompare(b.title));
-        loader.style.display = "none";
+        loader.classList.add("hidden");
         handleSearch();
     } catch (error) {
         console.error("Error fetching from Google Sheet:", error);
-        loader.innerHTML = `<p class="text-red-500">Error loading games: ${error.message}</p>`;
+        loader.innerHTML = `
+            <div class="max-w-md mx-auto rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+                <p class="text-sm font-medium text-rose-300">Error loading games: ${escapeAttr(
+                    error.message
+                )}</p>
+            </div>`;
     }
 }
 
 function showToast(message, isError = false) {
     toast.textContent = message;
-    toast.className = `fixed bottom-5 right-5 text-white py-2 px-4 rounded-lg shadow-lg transform transition-all duration-300 ${isError ? "bg-red-600" : "bg-green-600"
-        }`;
+    toast.className = `fixed bottom-5 right-5 z-50 border text-white text-sm font-medium py-2.5 px-4 rounded-xl shadow-xl shadow-black/40 transform transition-all duration-300 ${
+        isError
+            ? "bg-rose-600 border-rose-400/30"
+            : "bg-emerald-600 border-emerald-400/30"
+    }`;
     toast.classList.remove("translate-y-20", "opacity-0");
     setTimeout(() => {
         toast.classList.add("translate-y-20", "opacity-0");
     }, 3000);
 }
+
 function getStatusIndicator(status) {
     switch (status) {
         case "YES":
-            return `<div class="flex items-center gap-2"><span class="px-3 py-1 text-xs font-semibold text-green-100 bg-green-600 
-rounded-full">Yes</span><span class="text-sm text-gray-200">Free Update</span></div>`;
+            return `<span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-zinc-950/75 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-emerald-300 shadow-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Free Update
+            </span>`;
         case "NO":
-            return `<div class="flex items-center gap-2"><span class="px-3 py-1 text-xs font-semibold text-red-100 bg-red-600 rounded-full">No</
-span><span class="text-sm text-gray-200">No Update Planned</span></div>`;
+            return `<span class="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-zinc-950/75 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-rose-300 shadow-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                No Update
+            </span>`;
         case "SWITCH2_EDITION":
-            return `<div class="flex items-center gap-2"><span class="px-3 py-1 text-xs font-semibold text-blue-100 bg-blue-600 
-rounded-full">S2</span><span class="text-sm text-gray-200">Switch 2 Edition</span></div>`;
+            return `<span class="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-zinc-950/75 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-blue-300 shadow-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                Switch 2 Edition
+            </span>`;
         default:
-            return `<div class="flex items-center gap-2"><span class="px-3 py-1 text-xs font-semibold text-gray-100 bg-gray-600 rounded-full">?
-</span><span class="text-sm text-gray-200">Unknown</span></div>`;
+            return `<span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/75 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-zinc-300 shadow-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                Unknown
+            </span>`;
     }
 }
+
 function renderGames(games) {
-    if (games.length === 0 && searchInput.value) {
+    if (games.length === 0) {
         noResults.classList.remove("hidden");
         gameList.innerHTML = "";
-    } else {
-        noResults.classList.add("hidden");
-        gameList.innerHTML = games
-            .map(
-                (game) => `
-            <div class="bg-gray-800 rounded-2xl shadow-xl overflow-hidden flex flex-col border border-gray-700 transition-transform 
-duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-indigo-500/40 hover:border-indigo-500/60 hover:z-10"
-                 style="will-change: transform;">
-                <div class="relative">
-                    <img src="${game.imageUrl}" 
-                         alt="${game.title}" 
-                         data-game-title="${game.title}"
-                         class="w-full h-auto object-cover bg-gray-900" 
-                         style="max-height: 220px;"
-                         onerror="this.onerror=null;this.src='https://placehold.co/600x400/111827/4f46e5?text=${encodeURIComponent(
-                    game.title
-                )}
-';">
-                    <div class="absolute top-0 right-0 p-2 rounded-bl-lg backdrop-blur-sm"
-                        style="
-                           background-color: ${game.switch2_status === "YES"
-                        ? "rgba(5, 46, 22, 0.85)" // dark green
-                        : game.switch2_status === "NO"
-                            ? "rgba(67, 16, 16, 0.85)" // dark red
-                            : game.switch2_status === "SWITCH2_EDITION"
-                                ? "rgba(30, 58, 138, 0.85)" // dark blue
-                                : "rgba(31, 41, 55, 0.92)" // dark gray
-                    };
-                           ">
+        return;
+    }
+
+    noResults.classList.add("hidden");
+    gameList.innerHTML = games
+        .map((game) => {
+            const safeTitle = escapeAttr(game.title);
+            const fallbackUrl = generateGamePlaceholder(game.title);
+            const isUnpatched = game.patchType?.toLowerCase().includes("unpatched");
+            const hasPerfData =
+                game.fpsData || game.resolutionData || game.loadingData;
+
+            return `
+            <article class="group bg-zinc-900/70 backdrop-blur border border-white/10 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/40 hover:shadow-2xl hover:shadow-indigo-500/10">
+                <!-- Cover Image -->
+                <div class="relative aspect-[16/10] overflow-hidden bg-zinc-950">
+                    <img src="${game.imageUrl}"
+                         alt="${safeTitle}"
+                         data-game-title="${safeTitle}"
+                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                         onerror="this.onerror=null;this.src='${fallbackUrl}';">
+                    <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/15 to-transparent pointer-events-none"></div>
+                    <div class="absolute top-2.5 right-2.5">
                         ${getStatusIndicator(game.switch2_status)}
                     </div>
                 </div>
-                <div class="flex flex-col flex-grow p-5">
-                    <h3 class="text-lg font-bold text-white mb-1 truncate" title="${game.title
-                    }">${game.title}</h3>
-                    ${game.patchType
-                        ? `
-                        <div class="text-sm mb-2 ${game.patchType.toLowerCase().includes("unpatched")
-                            ? "text-red-400"
-                            : "text-indigo-300"
-                        }">
-                            Patch Type: ${game.patchCellUrl
+
+                <!-- Card Body -->
+                <div class="flex flex-col flex-grow p-4 pt-3">
+                    <h3 class="text-[15px] font-semibold text-white leading-snug line-clamp-2 min-h-[2.6rem] mb-2" title="${safeTitle}">
+                        ${safeTitle}
+                    </h3>
+
+                    ${
+                        game.patchType
                             ? `
-                                <a href="${game.patchCellUrl}" 
-                                   target="_blank" 
-                                   rel="noopener noreferrer" 
-                                   class="font-semibold underline decoration-dotted hover:opacity-80 transition-opacity" 
-                                   title="View in Google Sheets - ${game.patchType}">
-                                    ${game.patchType}
-                                </a>
-                            `
-                            : `<span class="font-semibold">${game.patchType}</span>`
-                        }
+                        <div class="mb-3">
+                            ${
+                                game.patchCellUrl
+                                    ? `<a href="${game.patchCellUrl}"
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          class="inline-flex items-center gap-1 max-w-full text-xs font-medium transition-opacity hover:opacity-80 ${
+                                              isUnpatched
+                                                  ? "text-rose-400"
+                                                  : "text-indigo-300"
+                                          }"
+                                          title="View in Google Sheet: ${escapeAttr(
+                                              game.patchType
+                                          )}">
+                                            <span class="truncate">${escapeAttr(
+                                                game.patchType
+                                            )}</span>
+                                            <i data-lucide="arrow-up-right" class="w-3 h-3 shrink-0 opacity-70"></i>
+                                       </a>`
+                                    : `<span class="text-xs font-medium ${
+                                          isUnpatched
+                                              ? "text-rose-400"
+                                              : "text-indigo-300"
+                                      }">${escapeAttr(game.patchType)}</span>`
+                            }
                         </div>
                     `
-                        : ""
+                            : `<div class="mb-3"></div>`
                     }
-                    <div class="text-xs text-gray-400 mb-3 min-h-[1.25rem]">
-                        ${game.switch2_source
-                        ? `<a href="${game.switch2_source}" target="_blank" rel="noopener noreferrer" 
-class="hover:text-indigo-400 underline decoration-dotted">Source</a>`
-                        : ""
-                    }
-                    </div>
-                    
-                    <!-- Performance Indicators -->
-                    ${(game.fpsStatus && game.fpsData) ||
-                        (game.resolutionStatus && game.resolutionData) ||
-                        (game.loadingStatus && game.loadingData)
-                        ? `
-                        <div class="flex flex-wrap gap-1 mb-3">
-                            ${game.fpsData
-                            ? getPerformanceIndicator(game.fpsStatus, "fps")
-                            : ""
-                        }
-                            ${game.resolutionData
-                            ? getPerformanceIndicator(
-                                game.resolutionStatus,
-                                "resolution"
-                            )
-                            : ""
-                        }
-                            ${game.loadingData
-                            ? getPerformanceIndicator(
-                                game.loadingStatus,
-                                "loading"
-                            )
-                            : ""
-                        }
+
+                    <!-- Performance Badges -->
+                    ${
+                        hasPerfData
+                            ? `
+                        <div class="flex flex-wrap gap-1.5 mb-4">
+                            ${
+                                game.fpsData
+                                    ? getPerformanceIndicator(
+                                          game.fpsStatus,
+                                          "fps",
+                                          game.fpsData
+                                      )
+                                    : ""
+                            }
+                            ${
+                                game.resolutionData
+                                    ? getPerformanceIndicator(
+                                          game.resolutionStatus,
+                                          "resolution",
+                                          game.resolutionData
+                                      )
+                                    : ""
+                            }
+                            ${
+                                game.loadingData
+                                    ? getPerformanceIndicator(
+                                          game.loadingStatus,
+                                          "loading",
+                                          game.loadingData
+                                      )
+                                    : ""
+                            }
                         </div>
                     `
-                        : ""
+                            : ""
                     }
-                    <div class="flex gap-2 mt-auto">
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-2 mt-auto pt-3 border-t border-white/[0.06]">
                         <a href="https://www.google.com/search?q=${encodeURIComponent(
-                        game.title + " nintendo switch 2 update"
-                    )}" 
-target="_blank" rel="noopener noreferrer"
-                            class="flex-1 flex items-center justify-center bg-gray-700 hover:bg-gray-600 text-white font-semibold py-2 px-3 
-rounded-lg transition text-xs sm:text-sm"
-                            title="Search Switch 2 Update News for ${game.title
-                    }">
-                            <i data-lucide="search" class="mr-1 w-4 h-4"></i> Search News
+                            game.title + " nintendo switch 2 update"
+                        )}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-zinc-800/80 hover:bg-zinc-700/80 hover:border-white/20 px-3 py-2 text-xs font-medium text-zinc-100 transition"
+                           title="Search Switch 2 Update News for ${safeTitle}">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400"></i>
+                            <span>Search News</span>
                         </a>
+                        ${
+                            game.switch2_source
+                                ? `<a href="${escapeAttr(game.switch2_source)}"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      class="inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-500/25 bg-indigo-500/10 hover:bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-300 transition"
+                                      title="View source">
+                                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                        <span>Source</span>
+                                   </a>`
+                                : ""
+                        }
                         <!-- Hide Report/contribute button until the feature is implemented -->
-                        <button 
-                        
+                        <button
                             style="display:none"
-                        
                             type="button"
-                            class="flex-1 flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 
-rounded-lg transition text-xs sm:text-sm"
-                            title="Report or contribute update info for ${game.title
-                    }"
+                            class="flex-1 inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded-lg transition text-xs"
+                            title="Report or contribute update info for ${safeTitle}"
                             onclick="window.prefillContribution && window.prefillContribution('${encodeURIComponent(
-                        game.title
-                    )}')">
-                            <i data-lucide="plus-circle" class="mr-1 w-4 h-4"></i> Report
+                                game.title
+                            )}')">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span>Report</span>
                         </button>
                     </div>
                 </div>
-            </div>
-        `
-            )
-            .join("");
-        // Re-render icons after DOM update
-        if (typeof lucide !== "undefined") lucide.createIcons();
+            </article>
+        `;
+        })
+        .join("");
 
-        // Setup lazy loading after rendering
-        setupLazyLoading();
-    }
+    if (typeof lucide !== "undefined") lucide.createIcons();
+    setupLazyLoading();
 }
-// helper to strip accents and lowercase
+
+// Helper to strip accents and lowercase
 function normalizeText(text) {
     return text
-        .normalize("NFD") // decompose accents
-        .replace(/[\u0300-\u036f]/g, "") // remove diacritic marks
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase();
 }
+
 function handleSearch() {
     const query = searchInput.value.trim();
     const normalizedQuery = normalizeText(query);
-    // get filters
+
     const showHasUpdate = filterHasUpdate.checked;
     const showNoUpdate = filterNoUpdate.checked;
     const showSwitch2Edition = filterSwitch2Edition.checked;
@@ -705,7 +679,6 @@ function handleSearch() {
     const showResolutionImproved = filterResolutionImproved.checked;
     const showLoadingImproved = filterLoadingImproved.checked;
 
-    // If no filters are active, show all games
     const noFiltersActive =
         !showHasUpdate &&
         !showNoUpdate &&
@@ -716,7 +689,6 @@ function handleSearch() {
         !showLoadingImproved;
 
     const filteredGames = allGames.filter((game) => {
-        // Search filter: if there's a query, check title and patch type
         if (normalizedQuery) {
             const titleMatch = normalizeText(game.title).includes(normalizedQuery);
             const patchMatch = game.patchType
@@ -724,9 +696,8 @@ function handleSearch() {
                 : false;
             if (!titleMatch && !patchMatch) return false;
         }
-        // If no filters are active, show all games (that pass search)
         if (noFiltersActive) return true;
-        // Apply status filters
+
         const gameStatus = game.switch2_status;
         const statusMatch =
             (showHasUpdate && gameStatus === "YES") ||
@@ -734,16 +705,12 @@ function handleSearch() {
             (showSwitch2Edition && gameStatus === "SWITCH2_EDITION") ||
             (showUnknown && gameStatus === "UNKNOWN");
 
-        // Apply performance filters
         const fpsMatch = showFpsImproved && game.fpsStatus === "improved";
         const resolutionMatch =
             showResolutionImproved && game.resolutionStatus === "improved";
         const loadingMatch =
             showLoadingImproved && game.loadingStatus === "improved";
 
-        // If only status filters are active, use status match
-        // If only performance filters are active, use performance match
-        // If both types are active, require at least one match from each type
         const statusFiltersActive =
             showHasUpdate || showNoUpdate || showSwitch2Edition || showUnknown;
         const performanceFiltersActive =
@@ -774,14 +741,13 @@ function clearFilters() {
     handleSearch();
 }
 
-// --- SIMPLE FORM HANDLING (WITHOUT FIREBASE) ---
+// --- SIMPLE FORM HANDLING ---
 function handleContributionSubmit(e) {
     e.preventDefault();
     const gameTitle = document.getElementById("contribution-game-title").value;
     const status = document.getElementById("contribution-status").value;
     const source = document.getElementById("contribution-source").value;
 
-    // Since we don't have a backend, we'll just show a message (for implementation, maybe send this to a service like Netlify Forms, Formspree, etc.)
     console.log("Contribution submitted:", { gameTitle, status, source });
 
     showToast(
@@ -790,11 +756,11 @@ function handleContributionSubmit(e) {
     contributionForm.reset();
     contributionModal.classList.add("hidden");
 }
+
 function handleFeedbackSubmit(e) {
     e.preventDefault();
     const message = document.getElementById("feedback-message").value;
 
-    // Since we don't have a backend, we'll just show a message
     console.log("Feedback submitted:", { message });
 
     showToast(
@@ -803,10 +769,10 @@ function handleFeedbackSubmit(e) {
     feedbackForm.reset();
     feedbackModal.classList.add("hidden");
 }
+
 // --- EVENT LISTENERS ---
 searchInput.addEventListener("input", handleSearch);
 
-// Filter event listeners
 filterHasUpdate.addEventListener("change", handleSearch);
 filterNoUpdate.addEventListener("change", handleSearch);
 filterSwitch2Edition.addEventListener("change", handleSearch);
@@ -815,6 +781,7 @@ filterFpsImproved.addEventListener("change", handleSearch);
 filterResolutionImproved.addEventListener("change", handleSearch);
 filterLoadingImproved.addEventListener("change", handleSearch);
 clearFiltersBtn.addEventListener("click", clearFilters);
+
 // Mobile filters toggle
 const mobileFiltersToggle = document.getElementById("mobile-filters-toggle");
 const filtersContainer = document.getElementById("filters-container");
@@ -826,12 +793,14 @@ if (mobileFiltersToggle && filtersContainer && filtersChevron) {
         filtersChevron.classList.toggle("rotate-180");
     });
 }
-// Scroll listener to shrink and move the controls on scroll
+
+// Scroll listener to style sticky controls on scroll
 const controls = document.getElementById("controls");
 window.addEventListener("scroll", () => {
     if (window.scrollY > 20) controls.classList.add("scrolled");
     else controls.classList.remove("scrolled");
 });
+
 const setupModal = (openBtn, closeBtn, modal) => {
     if (openBtn && closeBtn && modal) {
         openBtn.addEventListener("click", () => modal.classList.remove("hidden"));
@@ -849,36 +818,35 @@ setupModal(
 setupModal(openFeedbackModalBtn, closeFeedbackModalBtn, feedbackModal);
 contributionForm.addEventListener("submit", handleContributionSubmit);
 feedbackForm.addEventListener("submit", handleFeedbackSubmit);
-// Fallback: always allow closing the contribution modal via the close button
+
 if (closeContributionModalBtn && contributionModal) {
     closeContributionModalBtn.addEventListener("click", () =>
         contributionModal.classList.add("hidden")
     );
 }
+
 // --- INITIALIZATION ---
 document.addEventListener("DOMContentLoaded", async () => {
     try {
-        // Wait a bit to ensure Lucide is fully loaded
         await new Promise((resolve) => setTimeout(resolve, 100));
 
-        // Initialize Lucide icons first
         if (typeof lucide !== "undefined") {
             lucide.createIcons();
         }
 
-        // Then fetch and process games
         await fetchAndProcessGames();
 
-        // Refresh icons after content is loaded
         if (typeof lucide !== "undefined") {
             lucide.createIcons();
         }
     } catch (error) {
         console.error("Application initialization failed:", error);
-        loader.innerHTML = `<p class="text-red-500">Failed to initialize application: ${error.message}</p>`;
+        loader.innerHTML = `<p class="text-rose-400 text-sm">Failed to initialize application: ${escapeAttr(
+            error.message
+        )}</p>`;
     }
 });
-// Add this helper to window for button onclick
+
 window.prefillContribution = function (title) {
     const decodedTitle = decodeURIComponent(title);
     const input = document.getElementById("contribution-game-title");

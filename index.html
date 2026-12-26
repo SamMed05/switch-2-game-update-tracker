@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,13 +7,13 @@
     <script src="https://cdn.tailwindcss.com"></script> <!-- temporary (https://tailwindcss.com/docs/installation/tailwind-cli) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <!-- Favicon and Social Preview -->
     <link rel="icon" type="image/png" href="switch-2-update-logo.png">
     <link rel="apple-touch-icon" href="switch-2-update-logo.png">
-    <meta name="theme-color" content="#6366f1">
+    <meta name="theme-color" content="#09090b">
 
     <!-- Open Graph -->
     <meta property="og:title" content="Switch 2 Game Update Tracker">
@@ -27,347 +27,335 @@
     <meta name="twitter:description" content="Community-driven database tracking Nintendo Switch 2 game updates.">
     <meta name="twitter:image" content="switch-2-update-logo.png">
 
+    <!-- Umami GDPR-compliant analytics -->
     <script defer src="https://cloud.umami.is/script.js" data-website-id="337a1025-56c7-4aa6-b538-05827dc745fc"></script>
 
     <style>
         body {
             font-family: 'Inter', sans-serif;
+            background-color: #09090b;
         }
-        /* Custom scrollbar for a more modern look */
+        /* Subtle ambient glow */
+        .ambient-bg {
+            background-image:
+                radial-gradient(ellipse 70% 45% at 50% -10%, rgba(99, 102, 241, 0.18), transparent 70%),
+                radial-gradient(ellipse 40% 30% at 85% 0%, rgba(168, 85, 247, 0.10), transparent 70%);
+        }
+        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #1f2937; /* bg-gray-800 */
+            background: #09090b;
         }
         ::-webkit-scrollbar-thumb {
-            background: #4b5563; /* bg-gray-600 */
-            border-radius: 4px;
+            background: #27272a;
+            border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #6b7280; /* bg-gray-500 */
+            background: #3f3f46;
         }
-    </style>
-    <style>
-        /* Sticky search controls shrink on scroll */
-        #controls.scrolled {
-            transform: translateY(-5px) scale(0.95);
+        /* Sticky search bar subtle compact state on scroll */
+        #controls.scrolled .controls-panel {
+            background-color: rgba(9, 9, 11, 0.4);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
         }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-200">
+<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200 ambient-bg">
 
-    <div id="app-container" class="min-h-screen flex flex-col container mx-auto p-4 sm:p-6 lg:p-8">
-        
-        <!-- Header -->
-        <header class="text-center mb-5">
-            <div class="flex items-center justify-center gap-3 mb-4">
-                <img src="switch-2-update-logo.png" alt="Switch 2 Logo"
-                     class="rounded-full border border-gray-700 bg-gray-800 object-cover"
-                     style="width:3.25rem;height:3.25rem;box-shadow: 0 2px 8px 0 #0002;" />
-                <h1 class="text-5xl sm:text-5xl font-bold text-white bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent m-0">
-                    Switch 2 Game Update Tracker
-                </h1>
-                <a href="https://github.com/SamMed05/switch-2-game-update-tracker" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center justify-center rounded-full bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-indigo-500 transition p-2"
-                title="View on GitHub" aria-label="GitHub Repository">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" class="w-8 h-8 text-white" aria-hidden="true">
-                        <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"
-                            d="M12 2C6.477 2 2 6.484 2 12.021c0 4.428 2.865 8.184 6.839 9.504.5.092.682-.217.682-.483 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.004.07 1.532 1.032 1.532 1.032.892 1.53 2.341 1.088 2.91.832.091-.647.35-1.088.636-1.339-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.025A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.295 2.748-1.025 2.748-1.025.546 1.378.202 2.397.1 2.65.64.7 1.028 1.595 1.028 2.688 0 3.847-2.337 4.695-4.566 4.944.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.749 0 .268.18.579.688.481C19.138 20.2 22 16.448 22 12.021 22 6.484 17.523 2 12 2Z"/>
-                    </svg>
+    <div id="app-container" class="min-h-screen flex flex-col">
+
+        <!-- Top Navbar -->
+        <nav class="border-b border-white/[0.06] bg-zinc-950/60 backdrop-blur-md">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <a href="#" class="flex items-center gap-3 group min-w-0">
+                    <img src="switch-2-update-logo.png" alt="Switch 2 Logo"
+                         class="w-9 h-9 rounded-xl border border-white/10 bg-zinc-900 object-cover shadow-sm shrink-0 group-hover:border-indigo-500/50 transition" />
+                    <span class="font-semibold text-sm sm:text-base text-white tracking-tight truncate">
+                        Switch 2 Tracker
+                    </span>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">
+                        Community DB
+                    </span>
                 </a>
-            </div>
-            <p class="text-xl text-gray-300 mb-6 leading-relaxed">
-                Community-driven database tracking Nintendo Switch 2 game updates.
-            </p>
-            <!-- Info Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-left">
-                <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
-                    <div class="flex items-center gap-2 mb-2">
-                        <i data-lucide="database" class="text-indigo-400 w-5 h-5"></i>
-                        <h3 class="font-semibold text-white">Data Source</h3>
-                    </div>
-                    <p class="text-sm text-gray-400">
-                        Powered by a community-maintained 
-                        <a href="https://docs.google.com/spreadsheets/d/1sOYZRiOuD9Cnr-e_hlzhRuxuEq5X5Ptwq4yCfwxyfFk/edit?usp=sharing" 
-                           target="_blank" 
-                           rel="noopener noreferrer" 
-                           class="text-indigo-400 hover:text-indigo-300 underline">
-                        Google Sheet
-                        </a>
-                    </p>
-                </div>
-                <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
-                    <div class="flex items-center gap-2 mb-2">
-                        <i data-lucide="gift" class="text-green-400 w-5 h-5"></i>
-                        <h3 class="font-semibold text-white">Nintendo Free Updates</h3>
-                    </div>
-                    <p class="text-sm text-gray-400">
-                        View Nintendo's official 
-                        <a href="https://www.nintendo.com/us/gaming-systems/switch-2/transfer-guide/games-with-free-updates/" 
-                           target="_blank" 
-                           rel="noopener noreferrer" 
-                           class="text-green-400 hover:text-green-300 underline">
-                        free updates list
-                        </a>
-                    </p>
-                </div>
-                <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
-                    <div class="flex items-center gap-2 mb-2">
-                        <i data-lucide="shopping-cart" class="text-purple-400 w-5 h-5"></i>
-                        <h3 class="font-semibold text-white">Upgrade Packs</h3>
-                    </div>
-                    <p class="text-sm text-gray-400">
-                        Browse official 
-                        <a href="https://store.nintendo.co.uk/en/games/view-all-games/shop-by-console/nintendo-switch-2-games/upgrade-packs?srsltid=AfmBOooEyui4Lq4fKVSUCunVGdLL0prc5bbbKVifM2nwMdZEMerDqO6y" 
-                           target="_blank" 
-                           rel="noopener noreferrer" 
-                           class="text-purple-400 hover:text-purple-300 underline">
-                        paid upgrade packs
-                        </a>
-                    </p>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="https://docs.google.com/spreadsheets/d/1sOYZRiOuD9Cnr-e_hlzhRuxuEq5X5Ptwq4yCfwxyfFk/edit?usp=sharing"
+                       target="_blank" rel="noopener noreferrer"
+                       class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/15 hover:bg-indigo-500/25 px-3 py-1.5 text-xs font-medium text-indigo-200 transition">
+                        <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                        <span>Contribute Sheet</span>
+                    </a>
+                    <a href="https://github.com/SamMed05/switch-2-game-update-tracker" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 hover:border-white/20 transition w-9 h-9 text-zinc-300 hover:text-white"
+                       title="View on GitHub" aria-label="GitHub Repository">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" class="w-6 h-6" aria-hidden="true">
+                            <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"
+                                d="M12 2C6.477 2 2 6.484 2 12.021c0 4.428 2.865 8.184 6.839 9.504.5.092.682-.217.682-.483 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.004.07 1.532 1.032 1.532 1.032.892 1.53 2.341 1.088 2.91.832.091-.647.35-1.088.636-1.339-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.025A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.295 2.748-1.025 2.748-1.025.546 1.378.202 2.397.1 2.65.64.7 1.028 1.595 1.028 2.688 0 3.847-2.337 4.695-4.566 4.944.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.749 0 .268.18.579.688.481C19.138 20.2 22 16.448 22 12.021 22 6.484 17.523 2 12 2Z"/>
+                        </svg>
+                    </a>
                 </div>
             </div>
-            <!-- Call to Action -->
-            <div class="bg-gradient-to-r from-indigo-600/20 to-purple-600/20 rounded-lg p-6 border border-indigo-500/30 mb-6">
-                <div class="flex items-center justify-center gap-2 mb-2">
-                    <i data-lucide="heart" class="text-red-400 w-5 h-5"></i>
-                    <span class="text-white font-semibold">Community Powered</span>
-                </div>
-                <p class="text-gray-300 text-sm">
-                    This tracker is maintained by gamers like you. Help us keep it accurate by contributing updates and corrections in the <a href="https://docs.google.com/spreadsheets/d/1sOYZRiOuD9Cnr-e_hlzhRuxuEq5X5Ptwq4yCfwxyfFk/edit?usp=sharing" 
-                           target="_blank" 
-                           rel="noopener noreferrer" 
-                           class="text-indigo-400 hover:text-indigo-300 underline">
-                        Google Sheet</a>!
+        </nav>
+
+        <main class="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
+
+            <!-- Hero Header -->
+            <header class="text-center max-w-3xl mx-auto mb-8">
+                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
+                    Switch 2 Game <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">Update Tracker</span>
+                </h1>
+                <p class="text-sm sm:text-base text-zinc-400 leading-relaxed mb-6">
+                    Community-driven database tracking free updates, Switch 2 Editions, and docked performance improvements. Help keep it accurate by contributing in the sheet.
                 </p>
-            </div>
 
-            <!-- Status Legend -->
-            <div class="bg-gray-800/50 rounded-lg p-4 border border-gray-700 mb-6 max-w-xl mx-auto">
-                <h3 class="text-white font-semibold mb-4 text-center">Update Status Legend</h3>
-                
-                <!-- Update Types -->
-                <div class="mb-4">
-                    <h4 class="text-sm font-medium text-gray-300 mb-2 text-center">Update Types:</h4>
-                    <div class="flex flex-wrap gap-2 text-xs justify-center">
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-green-600 rounded-full"></span>
-                            <span class="text-gray-200">Free Update</span>
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-blue-600 rounded-full"></span>
-                            <span class="text-gray-200">Switch 2 Edition</span>
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-red-600 rounded-full"></span>
-                            <span class="text-gray-200">No Update</span>
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-gray-600 rounded-full"></span>
-                            <span class="text-gray-200">Unknown</span>
-                        </span>
+                <!-- Quick Resource Links -->
+                <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium">
+                    <a href="https://docs.google.com/spreadsheets/d/1sOYZRiOuD9Cnr-e_hlzhRuxuEq5X5Ptwq4yCfwxyfFk/edit?usp=sharing"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/70 hover:bg-zinc-800/80 hover:border-indigo-500/40 px-3.5 py-2 text-zinc-200 transition">
+                        <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span>Google Sheet</span>
+                        <i data-lucide="arrow-up-right" class="w-3 h-3 text-zinc-500"></i>
+                    </a>
+                    <a href="https://www.nintendo.com/us/gaming-systems/switch-2/transfer-guide/games-with-free-updates/"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/70 hover:bg-zinc-800/80 hover:border-emerald-500/40 px-3.5 py-2 text-zinc-200 transition">
+                        <i data-lucide="gift" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Official Free Updates</span>
+                        <i data-lucide="arrow-up-right" class="w-3 h-3 text-zinc-500"></i>
+                    </a>
+                    <a href="https://store.nintendo.co.uk/en/games/view-all-games/shop-by-console/nintendo-switch-2-games/upgrade-packs?srsltid=AfmBOooEyui4Lq4fKVSUCunVGdLL0prc5bbbKVifM2nwMdZEMerDqO6y"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/70 hover:bg-zinc-800/80 hover:border-purple-500/40 px-3.5 py-2 text-zinc-200 transition">
+                        <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-purple-400"></i>
+                        <span>Paid Upgrade Packs</span>
+                        <i data-lucide="arrow-up-right" class="w-3 h-3 text-zinc-500"></i>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Sticky Search & Filters -->
+            <div id="controls" class="sticky top-3 z-30 mb-6 transition-all duration-300 ease-out">
+                <div class="controls-panel rounded-2xl border border-white/10 bg-zinc-900/70 backdrop-blur-xl p-3 sm:p-4 shadow-xl shadow-black/30 transition-all duration-300">
+                    
+                    <!-- Search Row -->
+                    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                        <div class="relative flex-grow">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-lucide="search" class="w-5 h-5 text-zinc-400"></i>
+                            </div>
+                            <input
+                                type="search"
+                                id="search-input"
+                                placeholder="Search games..."
+                                class="w-full rounded-xl border border-white/10 bg-zinc-950/70 py-3 pl-11 pr-4 text-sm sm:text-base text-white placeholder-zinc-500 focus:border-indigo-500/60 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 transition"
+                            >
+                        </div>
+
+                        <!-- Mobile Filters Toggle -->
+                        <button id="mobile-filters-toggle" class="md:hidden inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-zinc-950/70 hover:bg-zinc-800 px-4 py-3 text-sm font-medium text-zinc-200 transition">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Filters</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 transition-transform" id="filters-chevron"></i>
+                        </button>
+
+                        <!-- Hidden for now -->
+                        <!-- <div class="flex gap-2 w-full sm:w-auto">
+                            <button id="open-contribution-modal" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-3 px-4 rounded-xl transition inline-flex items-center justify-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Contribute</span>
+                            </button>
+                            <button id="open-feedback-modal" class="flex-1 sm:flex-none bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold py-3 px-4 rounded-xl border border-white/10 transition inline-flex items-center justify-center gap-2">
+                                <i data-lucide="message-square" class="w-4 h-4"></i>
+                                <span>Feedback</span>
+                            </button>
+                        </div> -->
+                    </div>
+
+                    <!-- Filters Row -->
+                    <div id="filters-container" class="hidden md:flex flex-wrap items-center justify-center gap-2 mt-3 pt-3 border-t border-white/[0.06]">
+                        
+                        <!-- Update Status Pills -->
+                        <label for="filter-has-update" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-has-update" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Has Update
+                            </span>
+                        </label>
+
+                        <label for="filter-no-update" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-no-update" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-rose-500/50 peer-checked:bg-rose-500/15 peer-checked:text-rose-300">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                No Update
+                            </span>
+                        </label>
+
+                        <label for="filter-switch2-edition" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-switch2-edition" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-blue-500/50 peer-checked:bg-blue-500/15 peer-checked:text-blue-300">
+                                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                Switch 2 Edition
+                            </span>
+                        </label>
+
+                        <label for="filter-unknown" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-unknown" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-zinc-400/50 peer-checked:bg-zinc-500/20 peer-checked:text-white">
+                                <span class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                                Unknown
+                            </span>
+                        </label>
+
+                        <!-- Divider -->
+                        <span class="hidden sm:inline-block w-px h-5 bg-white/10 mx-1"></span>
+
+                        <!-- Performance Pills -->
+                        <label for="filter-fps-improved" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-fps-improved" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300">
+                                <i data-lucide="zap" class="w-3 h-3 text-emerald-400"></i>
+                                FPS Improved
+                            </span>
+                        </label>
+
+                        <label for="filter-resolution-improved" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-resolution-improved" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300">
+                                <i data-lucide="monitor" class="w-3 h-3 text-emerald-400"></i>
+                                Resolution Improved
+                            </span>
+                        </label>
+
+                        <label for="filter-loading-improved" class="cursor-pointer select-none">
+                            <input type="checkbox" id="filter-loading-improved" class="sr-only peer">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:text-white peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300">
+                                <i data-lucide="clock" class="w-3 h-3 text-emerald-400"></i>
+                                Loading Improved
+                            </span>
+                        </label>
+
+                        <button id="clear-filters" class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/15 hover:bg-indigo-500/25 px-3 py-1.5 text-xs font-medium text-indigo-200 transition">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                            Clear
+                        </button>
                     </div>
                 </div>
-                
-                <!-- Performance Indicators -->
-                <div>
-                    <h4 class="text-sm font-medium text-gray-300 mb-2 text-center">Performance Improvements (Docked Mode):</h4>
-                    <div class="flex flex-wrap gap-2 text-xs justify-center">
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-green-500 rounded-full"></span>
-                            <span class="text-gray-200">Improved</span>
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-yellow-500 rounded-full"></span>
-                            <span class="text-gray-200">Stable/Minor/None</span>
-                        </span>
-                        <span class="flex items-center gap-1">
-                            <span class="w-3 h-3 bg-red-500 rounded-full"></span>
-                            <span class="text-gray-200">Worse</span>
-                        </span>
-                    </div>
+            </div>
+
+            <!-- Compact Status & Performance Legend -->
+            <div class="mb-8 flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-6 rounded-xl border border-white/[0.06] bg-zinc-900/40 px-4 py-2.5 text-xs text-zinc-400">
+                <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+                    <span class="font-semibold text-zinc-500 uppercase tracking-wider text-[10px]">Update</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-600"></span>Free Update</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600"></span>Switch 2 Edition</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-600"></span>No Update</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-gray-600"></span>Unknown</span>
+                </div>
+                <span class="hidden lg:inline-block w-px h-4 bg-white/10"></span>
+                <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+                    <span class="font-semibold text-zinc-500 uppercase tracking-wider text-[10px]">Docked Perf</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span>Improved</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-500"></span>Stable / Minor / None</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span>Worse</span>
                 </div>
             </div>
-        </header>
 
-        <!-- Controls -->
-        <div id="controls" class="mb-8 flex flex-col gap-6 sticky top-4 z-30 px-4 py-2 transition-transform duration-300 ease-in-out">
-            <div class="flex flex-col sm:flex-row gap-4 items-center">
-                <div class="relative flex-grow w-full">
-                    <input 
-                        type="search" 
-                        id="search-input" 
-                        placeholder="Search for a game..." 
-                        class="w-full bg-transparent backdrop-blur border-2 border-indigo-500 focus:border-purple-500 rounded-2xl py-4 sm:py-6 pl-12 sm:pl-16 pr-4 sm:pr-5 text-white text-lg sm:text-2xl placeholder-gray-200/30 font-bold shadow-xl focus:outline-none focus:ring-4 focus:ring-indigo-400/30 transition"
-                        style="background: linear-gradient(270deg, #41439ea6, #540e5a96, #33347ea8); background-size: 400% 400%; animation: gradientMove 10s ease infinite;"
-                    >
-                    <div class="absolute inset-y-0 left-0 pl-3 sm:pl-5 flex items-center pointer-events-none">
-                        <i data-lucide="search" class="text-white drop-shadow-lg w-6 h-6 sm:w-8 sm:h-8"></i>
-                    </div>
-                    <style>
-                        @keyframes gradientMove {
-                            0% {background-position: 0% 50%;}
-                            50% {background-position: 100% 50%;}
-                            100% {background-position: 0% 50%;}
-                        }
-                    </style>
+            <!-- Loading Spinner -->
+            <div id="loader" class="flex flex-col items-center justify-center py-20">
+                <div class="relative w-12 h-12">
+                    <div class="w-12 h-12 rounded-full border-2 border-white/10"></div>
+                    <div class="w-12 h-12 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin absolute inset-0"></div>
                 </div>
-                
-                <!-- hided for now -->
-                <!-- <div class="flex gap-4 w-full sm:w-auto">
-                     <button id="open-contribution-modal" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
-                        <i data-lucide="plus-circle"></i>
-                        <span>Contribute</span>
-                    </button>
-                    <button id="open-feedback-modal" class="w-full sm:w-auto bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
-                        <i data-lucide="message-square"></i>
-                        <span>Feedback</span>
-                    </button>
-                </div> -->
+                <p class="mt-4 text-sm text-zinc-400">Loading games database...</p>
             </div>
-            
-            <!-- Mobile Filters Toggle -->
-            <div class="md:hidden flex justify-center">
-                <button id="mobile-filters-toggle" class="flex items-center justify-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-4 py-2 text-white font-medium transition hover:bg-gray-700/80">
-                    <i data-lucide="filter" class="w-4 h-4"></i>
-                    <span>Filters</span>
-                    <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="filters-chevron"></i>
-                </button>
+
+            <!-- Game List -->
+            <div id="game-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <!-- Game cards will be injected here by JavaScript -->
             </div>
-            
-            <!-- Filters -->
-            <div id="filters-container" class="flex flex-wrap gap-3 justify-center items-center hidden md:flex">
-                <!-- Update Status Filters -->
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-has-update" class="w-4 h-4 text-green-600 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2">
-                    <label for="filter-has-update" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <span class="w-2 h-2 bg-green-600 rounded-full"></span>
-                        Has Update
-                    </label>
+
+            <!-- Empty State -->
+            <div id="no-results" class="hidden max-w-md mx-auto text-center py-16 px-6 rounded-2xl border border-white/[0.06] bg-zinc-900/40 my-8">
+                <div class="w-14 h-14 rounded-2xl bg-zinc-800/80 border border-white/10 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="gamepad-2" class="w-7 h-7 text-zinc-400"></i>
                 </div>
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-no-update" class="w-4 h-4 text-red-600 bg-gray-700 border-gray-600 rounded focus:ring-red-500 focus:ring-2">
-                    <label for="filter-no-update" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <span class="w-2 h-2 bg-red-600 rounded-full"></span>
-                        No Update
-                    </label>
-                </div>
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-switch2-edition" class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500 focus:ring-2">
-                    <label for="filter-switch2-edition" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <span class="w-2 h-2 bg-blue-600 rounded-full"></span>
-                        Switch 2 Edition
-                    </label>
-                </div>
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-unknown" class="w-4 h-4 text-gray-600 bg-gray-700 border-gray-600 rounded focus:ring-gray-500 focus:ring-2">
-                    <label for="filter-unknown" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <span class="w-2 h-2 bg-gray-600 rounded-full"></span>
-                        Unknown
-                    </label>
-                </div>
-                
-                <!-- Separator -->
-                <div class="w-px h-6 bg-gray-600"></div>
-                
-                <!-- Performance Filters -->
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-fps-improved" class="w-4 h-4 text-green-500 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2">
-                    <label for="filter-fps-improved" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <i data-lucide="zap" class="w-3 h-3 text-green-500"></i>
-                        FPS Improved
-                    </label>
-                </div>
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-resolution-improved" class="w-4 h-4 text-green-500 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2">
-                    <label for="filter-resolution-improved" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <i data-lucide="monitor" class="w-3 h-3 text-green-500"></i>
-                        Resolution Improved
-                    </label>
-                </div>
-                <div class="flex items-center gap-2 bg-gray-800/80 backdrop-blur border border-gray-700 rounded-lg px-3 py-2 hover:border-gray-600 transition">
-                    <input type="checkbox" id="filter-loading-improved" class="w-4 h-4 text-green-500 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2">
-                    <label for="filter-loading-improved" class="text-sm font-medium text-gray-200 cursor-pointer flex items-center gap-1">
-                        <i data-lucide="clock" class="w-3 h-3 text-green-500"></i>
-                        Loading Improved
-                    </label>
-                </div>
-                
-                <button id="clear-filters" class="flex items-center gap-2 bg-indigo-600/80 backdrop-blur hover:bg-indigo-700/80 text-white font-medium px-3 py-2 rounded-lg transition text-sm">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                    Clear Filters
-                </button>
+                <h3 class="text-lg font-semibold text-white mb-1">No Games Found</h3>
+                <p class="text-sm text-zinc-400">Try adjusting your search term or clearing your active filters.</p>
             </div>
-        </div>
 
-        <!-- Loading Spinner -->
-        <div id="loader" class="text-center py-10">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500 mx-auto"></div>
-            <p class="mt-4 text-gray-400">Loading games...</p>
-        </div>
+        </main>
 
-        <!-- Game List -->
-        <div id="game-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <!-- Game cards will be injected here by JavaScript -->
-        </div>
-        
-        <div id="no-results" class="text-center py-10 text-gray-500 hidden">
-            <i data-lucide="gamepad-2" class="mx-auto h-16 w-16 mb-4"></i>
-            <h3 class="text-2xl font-semibold">No Games Found</h3>
-            <p>Your search didn't match any games. Try a different search term.</p>
-        </div>
-
+        <!-- Footer -->
+        <footer class="border-t border-white/[0.06] py-6 text-center text-xs text-zinc-500">
+            <div class="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p>Community-maintained Nintendo Switch 2 update tracker.</p>
+            </div>
+        </footer>
     </div>
 
     <!-- Contribution Modal -->
-    <div id="contribution-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-        <div class="bg-gray-800 rounded-lg shadow-xl w-full max-w-md p-6 relative">
-            <button id="close-contribution-modal" class="absolute top-4 right-4 text-gray-500 hover:text-white">
-                <i data-lucide="x"></i>
+    <div id="contribution-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md p-6 relative">
+            <button id="close-contribution-modal" class="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition" aria-label="Close modal">
+                <i data-lucide="x" class="w-4 h-4"></i>
             </button>
-            <h2 class="text-2xl font-bold mb-4 text-white">Contribute an Update</h2>
-            <form id="contribution-form">
-                <div class="mb-4">
-                    <label for="contribution-game-title" class="block text-sm font-medium text-gray-300 mb-1">Game Title</label>
-                    <input type="text" id="contribution-game-title" required class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="mb-5">
+                <h2 class="text-xl font-bold text-white">Contribute an Update</h2>
+                <p class="text-xs text-zinc-400 mt-1">Submit new update details with a verifiable source link.</p>
+            </div>
+            <form id="contribution-form" class="space-y-4">
+                <div>
+                    <label for="contribution-game-title" class="block text-xs font-medium text-zinc-300 mb-1.5">Game Title</label>
+                    <input type="text" id="contribution-game-title" required class="w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20 transition">
                 </div>
-                <div class="mb-4">
-                    <label for="contribution-status" class="block text-sm font-medium text-gray-300 mb-1">Switch 2 Update Status</label>
-                    <select id="contribution-status" required class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div>
+                    <label for="contribution-status" class="block text-xs font-medium text-zinc-300 mb-1.5">Switch 2 Update Status</label>
+                    <select id="contribution-status" required class="w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20 transition">
                         <option value="YES">Yes - Update is available</option>
                         <option value="NO">No - Confirmed no update planned</option>
                     </select>
                 </div>
-                <div class="mb-6">
-                    <label for="contribution-source" class="block text-sm font-medium text-gray-300 mb-1">Source URL (Required)</label>
-                    <input type="url" id="contribution-source" placeholder="https://twitter.com/developer/status/..." required class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                     <p class="text-xs text-gray-500 mt-1">Link to official news, developer tweet, etc.</p>
+                <div>
+                    <label for="contribution-source" class="block text-xs font-medium text-zinc-300 mb-1.5">Source URL (Required)</label>
+                    <input type="url" id="contribution-source" placeholder="https://twitter.com/developer/status/..." required class="w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20 transition">
+                    <p class="text-[11px] text-zinc-500 mt-1.5">Link to official news, developer tweet, patch notes, etc.</p>
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition">Submit for Review</button>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition shadow-lg shadow-indigo-500/20">
+                    Submit for Review
+                </button>
             </form>
         </div>
     </div>
 
     <!-- Feedback Modal -->
-    <div id="feedback-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-        <div class="bg-gray-800 rounded-lg shadow-xl w-full max-w-md p-6 relative">
-            <button id="close-feedback-modal" class="absolute top-4 right-4 text-gray-500 hover:text-white">
-                <i data-lucide="x"></i>
+    <div id="feedback-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md p-6 relative">
+            <button id="close-feedback-modal" class="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition" aria-label="Close modal">
+                <i data-lucide="x" class="w-4 h-4"></i>
             </button>
-            <h2 class="text-2xl font-bold mb-4 text-white">Give Feedback</h2>
-            <form id="feedback-form">
-                <div class="mb-6">
-                    <label for="feedback-message" class="block text-sm font-medium text-gray-300 mb-1">Your Feedback</label>
-                    <textarea id="feedback-message" rows="4" required class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Tell us what you think, or report a bug..."></textarea>
+            <div class="mb-5">
+                <h2 class="text-xl font-bold text-white">Give Feedback</h2>
+                <p class="text-xs text-zinc-400 mt-1">Spotted a bug or have a suggestion? Let us know.</p>
+            </div>
+            <form id="feedback-form" class="space-y-4">
+                <div>
+                    <label for="feedback-message" class="block text-xs font-medium text-zinc-300 mb-1.5">Your Feedback</label>
+                    <textarea id="feedback-message" rows="4" required class="w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/20 transition resize-none" placeholder="Tell us what you think, or report a bug..."></textarea>
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition">Send Feedback</button>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition shadow-lg shadow-indigo-500/20">
+                    Send Feedback
+                </button>
             </form>
         </div>
     </div>
-    
+
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300">
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-emerald-600 border border-emerald-400/30 text-white text-sm font-medium py-2.5 px-4 rounded-xl shadow-xl shadow-black/40 transform translate-y-20 opacity-0 transition-all duration-300">
         <p>Toast message</p>
     </div>
 
